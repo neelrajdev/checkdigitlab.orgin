@@ -18,7 +18,9 @@
     "preview": "concurrently -k -n api,web -c magenta,cyan \"npm:api\" \"npm:preview:web\"",
     "preview:web": "vite preview --port 3000 --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "verify": "tsx scripts/verify-fixtures.ts"
+    "verify": "tsx scripts/verify-fixtures.ts && tsx scripts/verify-scanner.ts",
+    "verify:fixtures": "tsx scripts/verify-fixtures.ts",
+    "verify:scanner": "tsx scripts/verify-scanner.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",
