@@ -1,3 +1,5 @@
+import { cssVars } from '../lib/motion';
+
 const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
 const G = ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'];
 const R = ['1110010', '1100110', '1101100', '1000010', '1011100', '1001110', '1010000', '1000100', '1001000', '1110100'];
@@ -36,7 +38,16 @@ export function modulesFor(code: string): string | null {
   return bits;
 }
 
-export function BarcodeSvg({ code, height = 104 }: { code: string; height?: number }) {
+export function BarcodeSvg({
+  code,
+  height = 104,
+  stagger = false,
+}: {
+  code: string;
+  height?: number;
+  /** Draw the bars in sequence; used by the landing page's hero. */
+  stagger?: boolean;
+}) {
   const bits = modulesFor(code);
   if (!bits) {
     return <div className="barcode-missing">No symbol preview for this length</div>;
@@ -57,7 +68,7 @@ export function BarcodeSvg({ code, height = 104 }: { code: string; height?: numb
 
   return (
     <svg
-      className="barcode"
+      className={`barcode ${stagger ? 'barcode--stagger' : ''}`}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={`EAN-13 barcode for ${code}`}
@@ -75,6 +86,8 @@ export function BarcodeSvg({ code, height = 104 }: { code: string; height?: numb
       {bars.map((bar, index) => (
         <rect
           key={`${bar.x}-${index}`}
+          className={stagger ? 'barcode__bar' : undefined}
+          style={stagger ? cssVars({ '--i': index }) : undefined}
           x={bar.x}
           y={BAR_TOP}
           width={UNIT}
