@@ -1,11 +1,25 @@
 import { EAN13, EAN8, ISBN13, UPCA } from './gs1';
+import { IMEI, ISIN, ITF14, UPCE } from './extras';
 import { LUHN } from './luhn';
 import { ISBN10 } from './isbn10';
 import { VERHOEFF } from './verhoeff';
 import { DAMM } from './damm';
 import type { Scheme } from './types';
 
-export const SCHEMES: Scheme[] = [EAN13, UPCA, EAN8, ISBN13, LUHN, ISBN10, VERHOEFF, DAMM];
+export const SCHEMES: Scheme[] = [
+  EAN13,
+  UPCA,
+  UPCE,
+  EAN8,
+  ITF14,
+  ISBN13,
+  LUHN,
+  IMEI,
+  ISBN10,
+  VERHOEFF,
+  DAMM,
+  ISIN,
+];
 
 export const SCHEME_ORDER = SCHEMES.map((s) => s.id);
 
@@ -42,6 +56,8 @@ export function schemeLabel(scheme: Scheme): string {
   return scheme.short;
 }
 
+const ISIN_PREFIXES = ['US', 'GB', 'DE', 'FR', 'JP', 'NL'];
+
 const DIGITS = (count: number, rand: () => number): string =>
   Array.from({ length: count }, () => Math.floor(rand() * 10)).join('');
 
@@ -61,6 +77,18 @@ export function randomValidCode(scheme: Scheme, rand: () => number): string {
     case 'verhoeff':
     case 'damm':
       body = `8${DIGITS(8, rand)}`;
+      break;
+    case 'upce':
+      body = `0${DIGITS(6, rand)}`;
+      break;
+    case 'itf14':
+      body = `1${DIGITS(12, rand)}`;
+      break;
+    case 'imei':
+      body = `35${DIGITS(12, rand)}`;
+      break;
+    case 'isin':
+      body = `${ISIN_PREFIXES[Math.floor(rand() * ISIN_PREFIXES.length)] ?? 'US'}${DIGITS(9, rand)}`;
       break;
     default:
       body = DIGITS((scheme.lengths[0] ?? 13) - 1, rand);

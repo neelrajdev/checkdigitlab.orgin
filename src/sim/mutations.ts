@@ -67,6 +67,13 @@ export interface Mutation {
 
 const DIGITS = '0123456789';
 
+/**
+ * Only digit positions are mutated. Letters (an ISIN's country code) are not
+ * digit typos: a reader rejects them on format, so counting them would inflate
+ * that scheme's detection rate with errors the checksum never saw.
+ */
+const isDigit = (char: string | undefined): boolean => char !== undefined && char >= '0' && char <= '9';
+
 export function buildMutations(code: string): Mutation[] {
   const out: Mutation[] = [];
   const n = code.length;
@@ -74,6 +81,7 @@ export function buildMutations(code: string): Mutation[] {
 
   for (let i = 0; i < n; i += 1) {
     const original = code[i]!;
+    if (!isDigit(original)) continue;
     const isCheck = i === n - 1;
     for (const next of DIGITS) {
       if (next === original) continue;
@@ -89,6 +97,7 @@ export function buildMutations(code: string): Mutation[] {
   }
 
   for (let i = 0; i < n - 1; i += 1) {
+    if (!isDigit(code[i]) || !isDigit(code[i + 1])) continue;
     if (code[i] === code[i + 1]) continue;
     out.push({
       id: `swap-${i}`,
@@ -101,6 +110,7 @@ export function buildMutations(code: string): Mutation[] {
   }
 
   for (let i = 0; i < n - 2; i += 1) {
+    if (!isDigit(code[i]) || !isDigit(code[i + 1]) || !isDigit(code[i + 2])) continue;
     if (code[i] === code[i + 2]) continue;
     out.push({
       id: `jump-${i}`,
@@ -113,7 +123,7 @@ export function buildMutations(code: string): Mutation[] {
   }
 
   for (let i = 0; i < n - 1; i += 1) {
-    if (code[i] !== code[i + 1]) continue;
+    if (code[i] !== code[i + 1] || !isDigit(code[i])) continue;
     for (const next of DIGITS) {
       if (next === code[i]) continue;
       out.push({
@@ -275,7 +285,9 @@ export function randomMutation(code: string, rand: () => number, family?: Family
   const fam = family ?? 'substitution';
   switch (fam) {
     case 'substitution': {
-      const i = pickIndex(n);
+      const positions = Array.from({ length: n }, (_, i) => i).filter((i) => isDigit(code[i]));
+      if (positions.length === 0) return null;
+      const i = positions[pickIndex(positions.length)]!;
       return {
         id: `sub-${i}`,
         family: 'substitution',
@@ -286,7 +298,9 @@ export function randomMutation(code: string, rand: () => number, family?: Family
       };
     }
     case 'transposition': {
-      const candidates = Array.from({ length: Math.max(n - 1, 0) }, (_, i) => i).filter((i) => code[i] !== code[i + 1]);
+      const candidates = Array.from({ length: Math.max(n - 1, 0) }, (_, i) => i).filter(
+        (i) => isDigit(code[i]) && isDigit(code[i + 1]) && code[i] !== code[i + 1],
+      );
       if (candidates.length === 0) return null;
       const i = candidates[pickIndex(candidates.length)]!;
       return {
@@ -299,7 +313,9 @@ export function randomMutation(code: string, rand: () => number, family?: Family
       };
     }
     case 'jump': {
-      const candidates = Array.from({ length: Math.max(n - 2, 0) }, (_, i) => i).filter((i) => code[i] !== code[i + 2]);
+      const candidates = Array.from({ length: Math.max(n - 2, 0) }, (_, i) => i).filter(
+        (i) => isDigit(code[i]) && isDigit(code[i + 1]) && isDigit(code[i + 2]) && code[i] !== code[i + 2],
+      );
       if (candidates.length === 0) return null;
       const i = candidates[pickIndex(candidates.length)]!;
       return {
@@ -312,7 +328,9 @@ export function randomMutation(code: string, rand: () => number, family?: Family
       };
     }
     case 'twin': {
-      const candidates = Array.from({ length: Math.max(n - 1, 0) }, (_, i) => i).filter((i) => code[i] === code[i + 1]);
+      const candidates = Array.from({ length: Math.max(n - 1, 0) }, (_, i) => i).filter(
+        (i) => isDigit(code[i]) && code[i] === code[i + 1],
+      );
       if (candidates.length === 0) return null;
       const i = candidates[pickIndex(candidates.length)]!;
       const next = otherDigit(code[i]!);
