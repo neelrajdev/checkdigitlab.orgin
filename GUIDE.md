@@ -201,7 +201,7 @@ The field never disappears: clear it and you get an empty verdict panel, not an 
 
 ### 3.4 Section 3 — Evidence board (`/#board`)
 
-**What you are looking at.** Eight schemes × four mistake families + overall, as a colour-coded table, then three lessons and the limits of the whole idea.
+**What you are looking at.** Twelve schemes × four mistake families + overall, as a colour-coded table; then a detection matrix (twelve schemes × all six mistake families on one documented specimen each), three lessons, the limits of the whole idea, and a method panel that says how every number was produced.
 
 **Try this.**
 
@@ -222,7 +222,7 @@ The field never disappears: clear it and you get an empty verdict panel, not an 
 **Try this.**
 
 1. Read the response panel: `GET /api/cards?brand=visa&count=5&seed=42` → `200`, a time in ms, and `SERVED FROM CACHE` (the API caches upstream responses for 5 minutes).
-2. Click **send** on `GET /api/health` — you get the scheme manifest: 8 engines with their accepted lengths.
+2. Click **send** on `GET /api/health` — you get the scheme manifest: 12 engines with their accepted lengths.
 3. Click **send** on `GET /api/barcodes/4006381333931` — valid code, product `null` (not in the catalogue). Try `GET /api/barcodes/7363853868351` — *Ultra-Slim Graphite Webcam*, INR 319.77.
 4. Click **send** on `POST /api/scan` — the same arithmetic, but server-side: `accepted`, `scheme`, `expected`, `given`, `latencyMs`.
 5. Scroll to the catalogue: five products with barcodes and prices, then five visa cards with Luhn/masked formatting. Click **load** on any row — it jumps to Validate with that number.
@@ -310,7 +310,7 @@ Run this before any demo. Each line has an observable answer; if one fails you k
 
 | # | Do this | Expect |
 |---|---|---|
-| 1 | `curl -s localhost:8787/api/health` | JSON with `"ok": true` and 8 schemes |
+| 1 | `curl -s localhost:8787/api/health` | JSON with `"ok": true` and 12 schemes |
 | 2 | Type `4006381333931` | ACCEPTED · `sum 89` · `total 90` · `PASSES` |
 | 3 | Type `4006381333932` | REJECTED · expects `1` · yours is `2` |
 | 4 | Type `4006831333931` | **ACCEPTED** (the blind spot; sum 79) |
@@ -340,7 +340,9 @@ curl -s -X POST localhost:8787/api/scan \
 |---|---|
 | Section names, order, which view renders | `src/App.tsx` (`SECTIONS`), `src/components/SectionNav.tsx` |
 | The default specimen | `useState('4006381333931')` in `src/App.tsx` |
-| How a scheme computes its check digit | `src/schemes/*.ts` (`gs1.ts`, `luhn.ts`, `isbn10.ts`, `verhoeff.ts`, `damm.ts`) |
+| How a scheme computes its check digit | `src/schemes/*.ts` (`gs1.ts`, `extras.ts`, `luhn.ts`, `isbn10.ts`, `verhoeff.ts`, `damm.ts`) |
+| What a shareable link carries | `src/lib/urlState.ts` (section, specimen, scheme, seed) |
+| Where the sweeps and the matrix are computed | `src/sim/*.ts` (`mutations.ts`, `batch.ts`, `matrix.ts`, `specimens.ts`) |
 | Which scheme wins when two fit | `src/schemes/registry.ts` (`candidatesFor`, ranking) |
 | The Validate screen's layout | `src/views/ValidateView.tsx` |
 | Mistake families / their copy | `src/sim/mutations.ts` |
@@ -688,7 +690,7 @@ Being precise here is worth more than any feature you could add in the last hour
 
 **Real:**
 
-- All eight check-digit algorithms, implemented from their standards and verified against known vectors.
+- All twelve check-digit algorithms, implemented from their standards and verified against known vectors by `npm run verify`.
 - Every percentage on the Evidence board and Typo lab: computed in your browser from real sweeps, reproducible from a seed.
 - The API: real HTTP, real routing, real JSON, real caching, real upstream calls, real fallbacks.
 - The detection ranking and the per-scheme reasoning.
@@ -710,7 +712,7 @@ In order, each one small enough to finish:
 
 1. **Add a real router.** Hashes work; React Router or TanStack Router turns them into real paths (`/typos`), typed params and nested layouts. The views keep the same props. (~1 file)
 2. **Persist one more thing.** The theme is already in `localStorage`; save the last specimen (`raw`) the same way. (~10 lines)
-3. **Add a test.** `src/schemes/luhn.test.ts` with the known vectors, run by `node --test`. One passing test changes how the project reads.
+3. **Extend the fixtures.** `scripts/verify-fixtures.ts` already pins every engine against published vectors (`npm run verify`, also run in CI). Adding one case for a scheme you touch is the cheapest way to keep the arithmetic honest.
 4. **Add Zod** to `POST /api/scan`, then delete the hand-written checks. You will understand §7.5 by doing it.
 5. **Add a real database** (D1 or Postgres) with the `scans` table from §7.4 and a `/api/history` endpoint. Now you own a schema, a migration and a query.
 6. **Deploy** the worker form (`worker.ts`) and re-run §5 against the public URL — every local assumption about ports and proxies gets tested there.
