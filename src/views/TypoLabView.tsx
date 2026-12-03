@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Badge, Bar, Empty, Panel, Stat } from '../components/ui';
+import { ExportButton } from '../components/ExportButton';
 import { CountUp } from '../lib/motion';
+import { markdownTable } from '../lib/export';
 import { DigitStrip } from '../components/DigitStrip';
 import type { Scheme } from '../schemes/types';
 import {
@@ -179,7 +181,33 @@ export function TypoLabView({ code, scheme }: { code: string; scheme: Scheme | n
       </div>
 
       <div className="grid grid--split">
-        <Panel eyebrow="by mistake type" title="Where the rule holds">
+        <Panel
+          eyebrow="by mistake type"
+          title="Where the rule holds"
+          actions={
+            <ExportButton
+              label="Copy table"
+              filename={`typo-lab-${scheme.id}.md`}
+              getText={() =>
+                [
+                  `# Typo lab — ${scheme.name}, specimen ${code}`,
+                  '',
+                  markdownTable(
+                    ['family', 'caught', 'tested', 'rate'],
+                    sweep.byFamily.map((row) => [
+                      row.label,
+                      row.caught,
+                      row.total,
+                      `${(row.rate * 100).toFixed(1)}%`,
+                    ]),
+                  ),
+                  '',
+                  `Overall: ${sweep.caught}/${sweep.total} (${(sweep.rate * 100).toFixed(1)}%).`,
+                ].join('\n')
+              }
+            />
+          }
+        >
           <ul className="family-list">
             {sweep.byFamily.map((row) => (
               <li key={row.family}>
@@ -233,9 +261,29 @@ export function TypoLabView({ code, scheme }: { code: string; scheme: Scheme | n
         eyebrow="batch run"
         title="Simulate 1,000 typists"
         actions={
-          <button type="button" className="btn btn--primary" onClick={runBatchNow}>
-            {batch ? 'Run again with a new seed' : 'Run the batch'}
-          </button>
+          <>
+            {batch && (
+              <ExportButton
+                label="Copy batch"
+                filename={`typo-lab-batch-${scheme.id}.md`}
+                getText={() =>
+                  [
+                    `# Typo lab — ${batch.trials} seeded typists, ${scheme.name}`,
+                    '',
+                    markdownTable(
+                      ['family', 'caught', 'tested'],
+                      batch.buckets.map((bucket) => [bucket.label, bucket.caught, bucket.total]),
+                    ),
+                    '',
+                    `Overall: ${batch.caught}/${batch.trials} (${(batch.rate * 100).toFixed(1)}%).`,
+                  ].join('\n')
+                }
+              />
+            )}
+            <button type="button" className="btn btn--primary" onClick={runBatchNow}>
+              {batch ? 'Run again with a new seed' : 'Run the batch'}
+            </button>
+          </>
         }
       >
         {!batch ? (

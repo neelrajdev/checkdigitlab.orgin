@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Empty, Panel } from '../components/ui';
+import { ExportButton } from '../components/ExportButton';
 import { CountUp } from '../lib/motion';
+import { markdownTable } from '../lib/export';
 import { computeBoardRow, peekBoard, storeBoard, type BoardRow } from '../sim/batch';
-import { SCHEMES, randomValidCode, schemeById } from '../schemes/registry';
-import { mulberry32 } from '../sim/rng';
-import { ARITHMETIC_FAMILIES, familyMeta } from '../sim/mutations';
+import { getMatrix } from '../sim/matrix';
+import { specimenFor } from '../sim/specimens';
+import { SCHEMES, schemeById } from '../schemes/registry';
+import { ARITHMETIC_FAMILIES, FAMILIES, familyMeta } from '../sim/mutations';
 
 function cellClass(rate: number): string {
   if (rate >= 0.995) return 'cell cell--full';
@@ -13,15 +16,25 @@ function cellClass(rate: number): string {
   return 'cell cell--low';
 }
 
-export function BoardView({ onLoad, currentSchemeId }: { onLoad: (code: string) => void; currentSchemeId: string | null }) {
+export function BoardView({
+  onLoad,
+  currentSchemeId,
+  seed,
+  onSeed,
+}: {
+  onLoad: (code: string) => void;
+  currentSchemeId: string | null;
+  seed: number;
+  onSeed: (seed: number) => void;
+}) {
   const [samples, setSamples] = useState(8);
-  const [seed, setSeed] = useState(42);
   // A cached board paints on the first frame; an uncached one is built a scheme
   // at a time, so no single frame ever blocks on the whole sweep (~95ms at 8
   // samples, ~160ms at 16).
-  const [rows, setRows] = useState<BoardRow[] | null>(() => peekBoard(8, 42));
+  const [rows, setRows] = useState<BoardRow[] | null>(() => peekBoard(8, seed));
   const [busy, setBusy] = useState(false);
   const request = useRef(0);
+  const matrix = useMemo(() => getMatrix(), []);
 
   useEffect(() => {
     const cached = peekBoard(samples, seed);
@@ -62,6 +75,25 @@ export function BoardView({ onLoad, currentSchemeId }: { onLoad: (code: string) 
         title="What each scheme actually catches"
         actions={
           <div className="board__controls">
+            <ExportButton
+              label="Copy table"
+              filename="check-digit-board.md"
+              getText={() => {
+                if (!rows) return '';
+                return [
+                  `# Check Digit Lab — evidence board (seed ${seed}, ${samples} samples per scheme)`,
+                  '',
+                  markdownTable(
+                    ['scheme', ...ARITHMETIC_FAMILIES.map((family) => familyMeta(family).label), 'overall'],
+                    rows.map((row) => [
+                      row.short,
+                      ...row.cells.map((cell) => `${(cell.rate * 100).toFixed(1)}% (${cell.caught}/${cell.total})`),
+                      `${(row.rate * 100).toFixed(1)}% (${row.caught}/${row.total})`,
+                    ]),
+                  ),
+                ].join('\n');
+              }}
+            />
             <label className="field">
               <span className="eyebrow">samples</span>
               <select
@@ -77,7 +109,7 @@ export function BoardView({ onLoad, currentSchemeId }: { onLoad: (code: string) 
               type="button"
               className="btn btn--primary"
               disabled={busy}
-              onClick={() => setSeed(Math.floor(Math.random() * 100000))}
+              onClick={() => onSeed(Math.floor(Math.random() * 100000))}
             >
               {busy ? 'Sweeping…' : 'New seed'}
             </button>
@@ -163,6 +195,74 @@ export function BoardView({ onLoad, currentSchemeId }: { onLoad: (code: string) 
         </div>
       </Panel>
 
+      <Panel
+        eyebrow="detection matrix"
+        title="One specimen, every scheme, every mistake"
+        actions={
+          <ExportButton
+            label="Copy matrix"
+            filename="check-digit-matrix.md"
+            getText={() =>
+              [
+                '# Check Digit Lab — detection matrix',
+                '',
+                'One documented specimen per scheme, every mistake family enumerated.',
+                '',
+                markdownTable(
+                  ['scheme', 'specimen', ...(matrix[0]?.cells.map((cell) => cell.label) ?? []), 'overall'],
+                  matrix.map((row) => [
+                    row.short,
+                    row.code,
+                    ...row.cells.map((cell) => `${(cell.rate * 100).toFixed(1)}% (${cell.caught}/${cell.total})`),
+                    `${(row.rate * 100).toFixed(1)}%`,
+                  ]),
+                ),
+              ].join('\n')
+            }
+          />
+        }
+      >
+        <p className="prose prose--tight">
+          The same question asked of every engine at once. Each row sweeps one known-good specimen — the documented
+          example from its own standard — against all six mistake families, so a 0% is a structural blind spot and not
+          bad luck with a seed.
+        </p>
+        <div className="table-wrap">
+          <table className="board board--matrix">
+            <thead>
+              <tr>
+                <th className="board__scheme">scheme</th>
+                {FAMILIES.map((family) => (
+                  <th key={family.id}>{family.label}</th>
+                ))}
+                <th>overall</th>
+              </tr>
+            </thead>
+            <tbody>
+              {matrix.map((row) => (
+                <tr key={row.schemeId} className={row.schemeId === currentSchemeId ? 'is-current' : ''}>
+                  <th className="board__scheme">
+                    <span>{row.short}</span>
+                    <small className="mono">{row.code}</small>
+                  </th>
+                  {row.cells.map((cell) => (
+                    <td key={cell.family} className={cellClass(cell.rate)} title={`${cell.caught} of ${cell.total}`}>
+                      <span className="cell__value">{(cell.rate * 100).toFixed(0)}%</span>
+                    </td>
+                  ))}
+                  <td className={cellClass(row.rate)}>
+                    <span className="cell__value">{(row.rate * 100).toFixed(1)}%</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="note">
+          Hover any cell for the raw count. The bright cells are only 100% on the specimen being swept — a different
+          code can have a blind spot the example happens not to contain.
+        </p>
+      </Panel>
       <div className="grid grid--split">
         <Panel eyebrow="reading the table" title="Three lessons, in order of surprise">
           <ol className="lessons">
@@ -226,29 +326,53 @@ export function BoardView({ onLoad, currentSchemeId }: { onLoad: (code: string) 
           </div>
         </Panel>
       </div>
+
+      <Panel eyebrow="method and limits" title="How these numbers were made">
+        <div className="method">
+          <div>
+            <h3>Every rate is measured, not quoted</h3>
+            <p>
+              The board generates {samples} valid numbers per scheme from seed {seed}, then enumerates every
+              single-digit replacement, every neighbouring swap, every jump swap and every twin replacement. The matrix
+              does the same to one documented example per scheme. Nothing is copied from a paper, and the same seed
+              always rebuilds the same table.
+            </p>
+          </div>
+          <div>
+            <h3>What the percentages are not</h3>
+            <p>
+              They are exact rates over the variants actually enumerated, not estimates about the world. A 100% says
+              this scheme caught every variant of the sample it was given; it does not promise the next barcode will be
+              caught.
+            </p>
+          </div>
+          <div>
+            <h3>Digits are mutated; letters are not</h3>
+            <p>
+              ISIN country codes are letters, and a letter is not a digit typo. Only digit positions are mutated, so a
+              scheme is never credited with catching an error its arithmetic never saw — the format gate is listed
+              separately in its own card.
+            </p>
+          </div>
+          <div>
+            <h3>The catalogue is fictional</h3>
+            <p>
+              Product names, prices and cardholders in the Mock API come from a demo dataset. No real account data is
+              requested, stored or validated. The check-digit arithmetic, by contrast, is the real published
+              algorithm, and the fixtures in <code className="mono">npm run verify</code> pin it down.
+            </p>
+          </div>
+        </div>
+        <p className="note">
+          Detection is shown for one digit of redundancy. Adding a second check digit — as IBAN does with mod 97 —
+          costs two digits and removes most of the residue left in the low cells above.
+        </p>
+      </Panel>
     </div>
   );
 }
 
 /** A valid demo code per scheme for the "use" button. */
 function demoCodeFor(schemeId: string): string {
-  if (schemeId === 'verhoeff' || schemeId === 'damm') {
-    return randomValidCode(schemeById(schemeId), mulberry32(3));
-  }
-  switch (schemeId) {
-    case 'ean13':
-      return '4006381333931';
-    case 'upca':
-      return '036000291452';
-    case 'ean8':
-      return '96385074';
-    case 'isbn13':
-      return '9780306406157';
-    case 'luhn':
-      return '4242424242424242';
-    case 'isbn10':
-      return '0306406152';
-    default:
-      return '4006381333931';
-  }
+  return specimenFor(schemeById(schemeId));
 }

@@ -1,12 +1,18 @@
+import { CopyLink } from './CopyLink';
 import { DigitStrip } from './DigitStrip';
+import { ScanButton } from './ScanButton';
 import { mulberry32 } from '../sim/rng';
-import { randomValidCode, schemeById } from '../schemes/registry';
+import { randomValidCode, SCHEMES, schemeById } from '../schemes/registry';
 
 const SAMPLES = [
   { label: 'EAN-13', code: '4006381333931', schemeId: 'ean13' },
   { label: 'UPC-A', code: '036000291452', schemeId: 'upca' },
+  { label: 'UPC-E', code: '01234565', schemeId: 'upce' },
+  { label: 'ITF-14', code: '04006381333931', schemeId: 'itf14' },
   { label: 'Card', code: '4242424242424242', schemeId: 'luhn' },
+  { label: 'IMEI', code: '490154203237518', schemeId: 'imei' },
   { label: 'ISBN-10', code: '0306406152', schemeId: 'isbn10' },
+  { label: 'ISIN', code: 'US0378331005', schemeId: 'isin' },
   { label: 'Verhoeff ID', code: randomValidCode(schemeById('verhoeff'), mulberry32(9)), schemeId: 'verhoeff' },
   { label: 'Damm ID', code: randomValidCode(schemeById('damm'), mulberry32(11)), schemeId: 'damm' },
 ];
@@ -22,6 +28,7 @@ export function SpecimenInput({
   onPickScheme,
   onShuffle,
   onSample,
+  shareUrl,
 }: {
   raw: string;
   onRawChange: (value: string) => void;
@@ -33,6 +40,7 @@ export function SpecimenInput({
   onPickScheme: (id: string) => void;
   onShuffle: () => void;
   onSample: (code: string, schemeId: string) => void;
+  shareUrl: string;
 }) {
   const compute = mode === 'compute';
 
@@ -61,9 +69,11 @@ export function SpecimenInput({
         </div>
 
         <div className="specimen__tools">
+          <ScanButton onDetected={onRawChange} />
           <button type="button" className="btn btn--tiny" onClick={onShuffle}>
             Random valid
           </button>
+          <CopyLink url={shareUrl} />
           <button type="button" className="btn btn--tiny" onClick={() => onRawChange('')}>
             Clear
           </button>
@@ -128,8 +138,8 @@ export function SpecimenInput({
         ) : (
           <>
             Spaces and dashes are ignored. The highlighted digit is the one the other digits have to justify — exactly
-            the digit every scheme computes. Eight engines cover 8, 10, 12, 13 and 13–19 digit numbers; where two of
-            them fit the same length, both chips are offered above.
+            the digit every scheme computes. {SCHEMES.length} engines cover 8 to 19 digit numbers plus alphanumeric
+            ISINs; where two of them fit the same length, both chips are offered above.
           </>
         )}
       </p>

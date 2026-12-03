@@ -18,6 +18,7 @@ export function ValidateView({
   onPickScheme,
   onShuffle,
   onSample,
+  shareUrl,
 }: {
   raw: string;
   onRawChange: (value: string) => void;
@@ -27,6 +28,7 @@ export function ValidateView({
   onPickScheme: (id: string) => void;
   onShuffle: () => void;
   onSample: (code: string, schemeId: string) => void;
+  shareUrl: string;
 }) {
   const [mode, setMode] = useState<Mode>('verify');
   const [computePick, setComputePick] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export function ValidateView({
             onPickScheme={compute ? setComputePick : onPickScheme}
             onShuffle={onShuffle}
             onSample={onSample}
+            shareUrl={shareUrl}
           />
         </Panel>
 
@@ -130,12 +133,12 @@ export function ValidateView({
                 {compute ? (
                   <>
                     <strong>{code}</strong> is {code.length} data digits, so the finished number would be{' '}
-                    {code.length + 1}. The lab can complete bodies of 7, 9, 11 or 12–18 digits.
+                    {code.length + 1}. The lab can complete bodies of 7, 9, 11, 12, 13, 14 or 15–18 characters.
                   </>
                 ) : (
                   <>
                     <strong>{code}</strong> is {code.length} characters of{' '}
-                    {isDigits ? 'digits' : 'mixed characters'}. The lab knows 8, 10, 12, 13 and 13–19 digit numbers
+                    {isDigits ? 'digits' : 'mixed characters'}.                     The lab knows 8, 10, 12, 13, 14, 15 and 16–19 digit numbers, plus alphanumeric ISINs
                     (ISBN-10, Verhoeff and Damm share the 10-digit space, which is itself worth noticing).
                   </>
                 )}

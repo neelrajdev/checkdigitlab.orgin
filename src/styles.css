@@ -3240,3 +3240,126 @@ html {
     visibility: hidden;
   }
 }
+
+/* ------------------------------------------------------------ detection matrix */
+.board--matrix td {
+  padding: 6px 9px;
+}
+
+.board--matrix .board__scheme small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+
+/* ------------------------------------------------------------ method panel */
+.method {
+  display: grid;
+  gap: 16px 22px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.method h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.method p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-dim);
+}
+
+/* copied/exported confirmations use the same quiet tone as the surrounding chrome */
+.btn.is-copied {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+/* ------------------------------------------------------------ camera scan */
+.scan {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 7, 9, 0.74);
+}
+
+.scan__frame {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+}
+
+.scan__video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: #000;
+}
+
+.scan__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ink-dim);
+}
+
+.scan__bar {
+  width: 68%;
+  height: 2px;
+  margin-top: -4px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  animation: scan-sweep 1.7s ease-in-out infinite;
+}
+
+@keyframes scan-sweep {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(44px);
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ mobile clearance */
+/* The pill floats over the page on small screens; without this the last card can
+   slide under it and become unreachable. */
+@media (max-width: 960px) {
+  html {
+    scroll-padding-bottom: 104px;
+  }
+
+  .shell {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  .footer {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan__bar {
+    animation: none;
+  }
+}

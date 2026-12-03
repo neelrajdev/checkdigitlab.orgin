@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from './lib/useApi';
+import { permalink, readHash, writeHash } from './lib/urlState';
 import type { HealthResponse } from './api/types';
 import { candidatesFor, normalise, randomValidCode, SCHEMES } from './schemes/registry';
 import { warmBoard } from './sim/batch';
@@ -24,16 +25,23 @@ type TabId = Section['id'];
 
 const DEFAULT_SECTION: TabId = 'validate';
 
-/** `#typos` in the URL is the section, so a reload or a shared link lands in the same view. */
+/** `#typos?code=…&seed=…` is the section plus the whole run, so a link reproduces the screen. */
 function sectionFromHash(): TabId {
-  const id = window.location.hash.replace(/^#\/?/, '');
-  return SECTIONS.some((section) => section.id === id) ? (id as TabId) : DEFAULT_SECTION;
+  const { section } = readHash();
+  return SECTIONS.some((entry) => entry.id === section) ? (section as TabId) : DEFAULT_SECTION;
+}
+
+function numberFrom(value: string | null): number | null {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
 export default function App() {
   const [tab, setTab] = useState<TabId>(sectionFromHash);
-  const [raw, setRaw] = useState('4006381333931');
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [raw, setRaw] = useState(() => readHash().params.get('code') ?? '4006381333931');
+  const [pickedId, setPickedId] = useState<string | null>(() => readHash().params.get('scheme'));
+  const [seed, setSeed] = useState(() => numberFrom(readHash().params.get('seed')) ?? 42);
   const { theme, toggle } = useTheme();
 
   const code = normalise(raw);
@@ -41,6 +49,7 @@ export default function App() {
   const picked = pickedId ? candidates.find((candidate) => candidate.id === pickedId) : undefined;
   const scheme = picked ?? candidates[0] ?? null;
   const health = useApi<HealthResponse>('/api/health');
+  const shareUrl = useMemo(() => permalink('validate', code, pickedId, seed), [code, pickedId, seed]);
 
   const sectionIndex = Math.max(
     0,
@@ -51,6 +60,11 @@ export default function App() {
   useEffect(() => {
     warmBoard();
   }, []);
+
+  // The URL is the state: section, specimen, pinned scheme and seed.
+  useEffect(() => {
+    writeHash(tab, { code: raw, scheme: pickedId, seed });
+  }, [tab, raw, pickedId, seed]);
 
   const tabRef = useRef(tab);
 
@@ -66,7 +80,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const sync = () => setSection(sectionFromHash());
+    // A pasted or edited link is adopted as-is, not just its section.
+    const sync = () => {
+      const { params } = readHash();
+      setSection(sectionFromHash());
+      if (params.get('code') !== null) setRaw(params.get('code') ?? '');
+      if (params.get('scheme') !== null) setPickedId(params.get('scheme'));
+      const nextSeed = numberFrom(params.get('seed'));
+      if (nextSeed !== null) setSeed(nextSeed);
+    };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, [setSection]);
@@ -140,7 +162,15 @@ export default function App() {
           index={sectionIndex}
           render={(id) => {
             if (id === 'typos') return <TypoLabView code={code} scheme={scheme} />;
-            if (id === 'board') return <BoardView onLoad={load} currentSchemeId={scheme?.id ?? null} />;
+            if (id === 'board')
+              return (
+                <BoardView
+                  onLoad={load}
+                  currentSchemeId={scheme?.id ?? null}
+                  seed={seed}
+                  onSeed={setSeed}
+                />
+              );
             if (id === 'api') return <ApiView code={code} onLoad={load} />;
             return (
               <ValidateView
@@ -154,6 +184,7 @@ export default function App() {
                 onPickScheme={setPickedId}
                 onShuffle={shuffle}
                 onSample={loadSample}
+                shareUrl={shareUrl}
               />
             );
           }}
@@ -162,8 +193,9 @@ export default function App() {
 
       <footer className="footer">
         <div>
-          Arithmetic implemented from GS1 mod 10, ISO/IEC 7812 (Luhn), ISO 2108 (ISBN-10), Verhoeff (1969) and Damm
-          (2004). Every rate on the evidence board is measured in your browser, not quoted.
+          Arithmetic implemented from GS1 mod 10 (EAN, UPC, ITF-14), ISO/IEC 7812 (Luhn), ISO 6166 (ISIN), 3GPP TS
+          23.003 (IMEI), ISO 2108 (ISBN-10), Verhoeff (1969) and Damm (2004). Every rate on the evidence board and the
+          detection matrix is measured in your browser, not quoted.
         </div>
         <div>
           Mock barcode and card data is fictional, sourced through randomapi.dev for demonstration. No real account data
