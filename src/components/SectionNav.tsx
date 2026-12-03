@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Theme } from '../lib/theme';
 
-export type SectionId = 'validate' | 'typos' | 'board' | 'api';
+export type SectionId = 'home' | 'validate' | 'typos' | 'board' | 'api';
 
 export interface Section {
   id: SectionId;
@@ -9,6 +9,13 @@ export interface Section {
 }
 
 const ICONS: Record<SectionId, ReactNode> = {
+  home: (
+    <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3.4 9.2L10 3.6l6.6 5.6" />
+      <path d="M5.2 8.2v8.2h9.6V8.2" />
+      <path d="M8.4 16.4v-4.6h3.2v4.6" />
+    </svg>
+  ),
   validate: (
     <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 10.5l4 4 8-9" />
@@ -161,7 +168,8 @@ export function SectionNav({
             setOpen((current) => !current || !pinned);
           }}
         >
-          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+          {/* The bars run 3–20 x and 4–20 y in a 24 box; the viewBox is trimmed to their bounds so the mark sits optically centred, not low and left. */}
+          <svg viewBox="2.6 3.6 19 17.2" width="18" height="18" aria-hidden="true">
             <rect x="3" y="4" width="2.6" height="16" fill="currentColor" />
             <rect x="7.2" y="4" width="1.4" height="16" fill="currentColor" opacity="0.5" />
             <rect x="10.2" y="4" width="2.6" height="16" fill="currentColor" />
