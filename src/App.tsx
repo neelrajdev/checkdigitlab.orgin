@@ -9,12 +9,14 @@ import { SectionNav, type Section } from './components/SectionNav';
 import { PageTransition } from './components/PageTransition';
 import { ThemeToggle } from './components/ThemeToggle';
 import { useTheme } from './lib/theme';
+import { HomeView } from './views/HomeView';
 import { ValidateView } from './views/ValidateView';
 import { TypoLabView } from './views/TypoLabView';
 import { BoardView } from './views/BoardView';
 import { ApiView } from './views/ApiView';
 
 const SECTIONS: Section[] = [
+  { id: 'home', label: 'Home' },
   { id: 'validate', label: 'Validate' },
   { id: 'typos', label: 'Typo lab' },
   { id: 'board', label: 'Evidence board' },
@@ -23,11 +25,12 @@ const SECTIONS: Section[] = [
 
 type TabId = Section['id'];
 
-const DEFAULT_SECTION: TabId = 'validate';
+const DEFAULT_SECTION: TabId = 'home';
 
 /** `#typos?code=…&seed=…` is the section plus the whole run, so a link reproduces the screen. */
 function sectionFromHash(): TabId {
   const { section } = readHash();
+  // A bare URL is the landing page; only a known section overrides it.
   return SECTIONS.some((entry) => entry.id === section) ? (section as TabId) : DEFAULT_SECTION;
 }
 
@@ -61,9 +64,10 @@ export default function App() {
     warmBoard();
   }, []);
 
-  // The URL is the state: section, specimen, pinned scheme and seed.
+  // The URL is the state: section, specimen, pinned scheme and seed. The landing
+  // page keeps a clean `#/` — a shared home link should not carry a specimen.
   useEffect(() => {
-    writeHash(tab, { code: raw, scheme: pickedId, seed });
+    writeHash(tab === 'home' ? '/' : tab, tab === 'home' ? {} : { code: raw, scheme: pickedId, seed });
   }, [tab, raw, pickedId, seed]);
 
   const tabRef = useRef(tab);
@@ -127,7 +131,7 @@ export default function App() {
       <div className="app__glow" aria-hidden="true" />
 
       <div className="page-top">
-        <div className="brand">
+        <button type="button" className="brand brand--button" onClick={() => goToSection('home')} aria-label="Check Digit Lab — home">
           <span className="brand__mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20">
               <rect x="2" y="2" width="3" height="20" fill="currentColor" />
@@ -141,7 +145,7 @@ export default function App() {
             <span className="brand__title">Check Digit Lab</span>
             <span className="brand__sub">barcodes · cards · id numbers</span>
           </div>
-        </div>
+        </button>
 
         <div className="page-top__right">
           <div className={`status ${health.data?.ok ? 'is-live' : health.error ? 'is-down' : ''}`}>
@@ -161,6 +165,7 @@ export default function App() {
           active={tab}
           index={sectionIndex}
           render={(id) => {
+            if (id === 'home') return <HomeView onNavigate={goToSection} />;
             if (id === 'typos') return <TypoLabView code={code} scheme={scheme} />;
             if (id === 'board')
               return (
