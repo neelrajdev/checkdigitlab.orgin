@@ -339,7 +339,8 @@ curl -s -X POST localhost:8787/api/scan \
 | You want to change… | Edit |
 |---|---|
 | Section names, order, which view renders | `src/App.tsx` (`SECTIONS`), `src/components/SectionNav.tsx` |
-| The default specimen | `useState('4006381333931')` in `src/App.tsx` |
+| The default specimen | the `readHash()` fallback in `src/App.tsx` |
+| Camera scanning, its failure sentences and teardown | `src/lib/scanner.ts` (the state machine), `src/components/ScanButton.tsx` (dialog only) |
 | How a scheme computes its check digit | `src/schemes/*.ts` (`gs1.ts`, `extras.ts`, `luhn.ts`, `isbn10.ts`, `verhoeff.ts`, `damm.ts`) |
 | What a shareable link carries | `src/lib/urlState.ts` (section, specimen, scheme, seed) |
 | Where the sweeps and the matrix are computed | `src/sim/*.ts` (`mutations.ts`, `batch.ts`, `matrix.ts`, `specimens.ts`) |

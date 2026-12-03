@@ -34,7 +34,9 @@ npm run dev        # web on :3000 (proxying /api), mock API on :8787
 | `npm run build` | `tsc --noEmit && vite build` → `dist/` |
 | `npm run preview` | Serves the built app plus the API |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run verify` | Golden fixtures for all twelve engines |
+| `npm run verify` | Engine fixtures **and** the scanner's failure paths |
+| `npm run verify:fixtures` | Just the twelve engines (43 checks) |
+| `npm run verify:scanner` | Just the camera state machine (28 checks, no camera needed) |
 
 ## The twelve engines
 
@@ -200,6 +202,15 @@ abbreviated to the argument names that matter.
 | `CountUp({ value, decimals, suffix, duration })` | Animates a number once, writing to the DOM node instead of re-rendering React per frame. |
 | `Burst({ token, count })` | Particle burst; re-render with a new `token` to fire again. |
 
+### `src/lib/scanner.ts` — the camera state machine
+
+| Function | What it does |
+| --- | --- |
+| `startScanner(deps, handlers)` | Runs one scan from injected parts: `getDetector`, `getUserMedia`, `requestFrame`/`cancelFrame` and a duck-typed `<video>`. Emits `starting` → `scanning`, then either one cleaned code or an `error` sentence. Every ending goes through a single `release()` that stops the tracks, cancels the pending frame and clears `srcObject`; a frame that lands after an ending emits nothing. Returns `{ stop }`. |
+| `cameraReason(error)` | Maps a refused, a missing and a busy camera to three different sentences. |
+| `barcodeDetector()` | The browser's constructor, or `null` outside a browser. |
+| `SCAN_FORMATS`, `MAX_FAILURES` | The formats requested, and the 12-frame budget after which a detector that never answers is declared dead. Internal: `cleanCode`. |
+
 ### `src/components/` — presentation
 
 | Component / function | What it does |
@@ -219,7 +230,7 @@ abbreviated to the argument names that matter.
 | `PageTransition({ active, index, render })` | One slide per section change, direction from the index delta. |
 | `CopyLink({ url, label })` | Copies a permalink, falling back to a prompt when the clipboard is blocked. |
 | `ExportButton({ getText, filename, label })` | Copies Markdown, or saves it as a file when the clipboard is unavailable. |
-| `ScanButton({ onDetected })` | Camera barcode reading via the native `BarcodeDetector`; renders nothing where it is unsupported. Internal: `barcodeDetector`. |
+| `ScanButton({ onDetected })` | Thin shell: owns the dialog and the `<video>`, delegates every camera outcome to `startScanner`. Renders nothing where `BarcodeDetector` is missing. |
 
 ### `src/views/` — the four sections
 
@@ -256,6 +267,7 @@ abbreviated to the argument names that matter.
 | `worker.ts` | Cloudflare Worker entry: `/api/*` → the same Hono app, everything else → `env.ASSETS`, with an SPA fallback to `/`. |
 | `vite.config.ts` | Port 3000, `host: 0.0.0.0`, `/api` proxied to `127.0.0.1:8787`, extra preview hosts from `VITE_ALLOWED_HOSTS`, `es2022` build with no sourcemaps. |
 | `scripts/verify-fixtures.ts` | 43 checks: 26 published vectors, every engine's own example recomputed, the documented blind spots, and two UPC-E → UPC-A expansions. Prints the totals and exits non-zero on any mismatch. |
+| `scripts/verify-scanner.ts` | 28 checks over the camera state machine: no detector, no camera API, refused permission, no device, busy camera, a throwing constructor, a dead detector, closing mid-frame, a successful read, and quiet waiting before the first frame. Exits non-zero on any regression. |
 | `index.html` | Pre-paint theme script (no dark flash), fonts, meta description. |
 | `src/main.tsx` | React root in `StrictMode`. |
 
@@ -273,6 +285,10 @@ expansion    UPC-E → UPC-A for two documented pairs, 2 checks
 
 43 checks passed across 12 engines
 ```
+
+`npm run verify:scanner` drives `src/lib/scanner.ts` with a fake camera and a fake frame clock, so refused permission, a missing
+device, a missing camera API, a detector that will not start, one that stops answering and the dialog closing mid-frame are
+all asserted in Node rather than by hand in a browser. It exits non-zero if any path regresses.
 
 CI (`.github/workflows/ci.yml`) runs it before `npm run build`, on every push to `main` and every pull request.
 
