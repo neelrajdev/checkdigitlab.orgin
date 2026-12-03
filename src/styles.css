@@ -2897,3 +2897,334 @@ html {
     width 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ============================================================
+   motion layer — additions only; every animation that was here still runs
+   ============================================================ */
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.86); }
+  60% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(1.34) rotate(2.5deg); filter: blur(3px); }
+  55% { opacity: 1; transform: scale(0.985) rotate(-1.4deg); filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  30%, 70% { transform: translateX(4px); }
+  50% { transform: translateX(-5px); }
+}
+
+@keyframes ring-pulse {
+  0% { opacity: 0.7; transform: scale(0.86); }
+  70% { opacity: 0; }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+
+@keyframes spark {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(calc(var(--tx) - 50%), calc(var(--ty) - 50%)) rotate(var(--rot)) scale(0.45); }
+}
+
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes flash-accent {
+  from { color: var(--accent); }
+  to { color: inherit; }
+}
+
+@keyframes scan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 14px, 0); }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.8; }
+}
+
+/* Panels and lists arrive in reading order; --i carries the position where a
+   list knows its own index. Animations only run on mount, never per keystroke. */
+.panel,
+.stat,
+.family-list > li,
+.board tbody tr,
+.endpoints > li,
+.engine-list > li,
+.lessons > li,
+.caveats > div,
+.escape,
+.history__item,
+.product,
+.mini-card {
+  animation: reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.stat { animation-duration: 320ms; }
+.board tbody tr { animation-name: fade-in; animation-duration: 300ms; }
+.escape, .history__item { animation-name: fade-in; }
+
+.panel__title {
+  animation: fade-in 320ms 80ms ease-out both;
+}
+
+/* digits: only a cell that actually changed mounts, so only it animates */
+.digit-cell {
+  animation: pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.digit--check {
+  animation: pop 320ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* the one loud beat in the app */
+.verdict {
+  position: relative;
+}
+
+.verdict__label {
+  animation: stamp 440ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.verdict--bad {
+  animation: shake 300ms 60ms ease-in-out both;
+}
+
+.verdict__ring::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0;
+}
+
+.verdict--ok .verdict__ring::before {
+  animation: ring-pulse 900ms 100ms ease-out both;
+}
+
+.burst {
+  position: absolute;
+  left: 33px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.burst__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--ok);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--ok) 70%, transparent);
+  animation: spark 760ms cubic-bezier(0.15, 0.7, 0.3, 1) var(--delay, 0ms) forwards;
+}
+
+/* bars grow from zero; their widths stay inline */
+.bar__fill {
+  transform-origin: left center;
+  animation: grow-x 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.cell__value {
+  animation: flash-accent 760ms ease-out both;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.chip--active {
+  animation: pop 240ms ease-out both;
+}
+
+/* the board's "Sweeping…" plate gets a reading line */
+.sweep {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 26px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--accent-soft), transparent);
+  animation: scan 1300ms linear infinite;
+}
+
+.json {
+  animation: reveal 320ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .stat, .family-list > li, .board tbody tr, .endpoints > li,
+  .engine-list > li, .lessons > li, .caveats > div, .escape, .history__item,
+  .product, .mini-card, .digit-cell, .digit--check, .verdict__label, .verdict--bad,
+  .bar__fill, .cell__value, .chip--active, .json, .panel__title {
+    animation: none !important;
+  }
+
+  .burst { display: none; }
+  .nav__marker { transition: none; }
+  .verdict__ring::before { animation: none !important; opacity: 0; }
+  .sweep::after { animation: none; opacity: 0.45; }
+}
+
+/* ============================================================
+   light theme — paper with depth, not a dark panel in reverse
+   ============================================================ */
+
+[data-theme='light'] body {
+  background-color: var(--bg);
+  background-image: linear-gradient(180deg, #f8f6f0 0%, #f1eee5 46%, #f6f4ee 100%);
+  background-attachment: fixed;
+}
+
+[data-theme='light'] .app::before {
+  background-image: radial-gradient(circle at 1px 1px, rgba(20, 24, 32, 0.14) 1px, transparent 0);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(125% 95% at 50% -8%, #000 8%, transparent 70%);
+  opacity: 0.55;
+  animation: drift 38s linear infinite alternate;
+}
+
+/* a warm light source in the corner, breathing slowly */
+[data-theme='light'] .app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 42% at 84% 0%, rgba(255, 203, 122, 0.22), transparent 68%),
+    radial-gradient(46% 38% at 6% 2%, rgba(200, 247, 81, 0.2), transparent 70%);
+  animation: breathe 14s ease-in-out infinite;
+}
+
+[data-theme='light'] .app__glow {
+  opacity: 0.2;
+}
+
+[data-theme='light'] .panel {
+  border-color: rgba(20, 24, 32, 0.13);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 1px 2px rgba(24, 28, 36, 0.05),
+    0 22px 44px -38px rgba(24, 28, 36, 0.55);
+}
+
+[data-theme='light'] .panel::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+}
+
+[data-theme='light'] .panel__title {
+  letter-spacing: -0.02em;
+}
+
+[data-theme='light'] .brand__mark {
+  background: #fffef9;
+  border-color: rgba(20, 24, 32, 0.16);
+  box-shadow: 0 1px 2px rgba(24, 28, 36, 0.07), inset 0 1px 0 #fff;
+}
+
+[data-theme='light'] .nav {
+  background: color-mix(in srgb, #fffef9 94%, transparent);
+  border-color: rgba(20, 24, 32, 0.16);
+  box-shadow: 0 1px 1px rgba(24, 28, 36, 0.05), 0 18px 36px -26px rgba(24, 28, 36, 0.5);
+}
+
+[data-theme='light'] .nav__link.is-active {
+  color: #2a3a00;
+  background: none;
+}
+
+[data-theme='light'] .nav__marker {
+  background: linear-gradient(180deg, rgba(200, 247, 81, 0.55), rgba(200, 247, 81, 0.3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(24, 28, 36, 0.08);
+}
+
+[data-theme='light'] .btn--primary {
+  background: linear-gradient(180deg, #d7ff74, var(--accent-fill));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 14px -12px rgba(60, 90, 0, 0.9);
+}
+
+[data-theme='light'] .verdict {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+[data-theme='light'] .digit {
+  background: #fffef9;
+  box-shadow: 0 1px 2px rgba(24, 28, 36, 0.05);
+}
+
+[data-theme='light'] .digit--check {
+  background: linear-gradient(180deg, rgba(200, 247, 81, 0.45), rgba(200, 247, 81, 0.2));
+  box-shadow: 0 0 0 3px rgba(140, 180, 20, 0.12);
+}
+
+/* lists whose DOM already carries the order take their stagger from position */
+.verdict__pairs .pair {
+  animation: reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.verdict__pairs .pair:nth-child(2) { animation-delay: 45ms; }
+.verdict__pairs .pair:nth-child(3) { animation-delay: 90ms; }
+
+.engine-list > li:nth-child(2) { animation-delay: 45ms; }
+.engine-list > li:nth-child(3) { animation-delay: 90ms; }
+.engine-list > li:nth-child(4) { animation-delay: 135ms; }
+
+.family-list > li:nth-child(2) { animation-delay: 45ms; }
+.family-list > li:nth-child(3) { animation-delay: 60ms; }
+.family-list > li:nth-child(4) { animation-delay: 75ms; }
+.family-list > li:nth-child(5) { animation-delay: 90ms; }
+.family-list > li:nth-child(6) { animation-delay: 105ms; }
+
+.calc tbody tr {
+  animation: fade-in 280ms ease-out both;
+}
+
+.catalogue__section .product:nth-of-type(n) { animation-delay: 0ms; }
+.catalogue__section .product:nth-of-type(2) { animation-delay: 45ms; }
+.catalogue__section .product:nth-of-type(3) { animation-delay: 90ms; }
+.catalogue__section .product:nth-of-type(4) { animation-delay: 135ms; }
+.catalogue__section .product:nth-of-type(5) { animation-delay: 180ms; }
+
+.catalogue__section .mini-card:nth-of-type(2) { animation-delay: 45ms; }
+.catalogue__section .mini-card:nth-of-type(3) { animation-delay: 90ms; }
+.catalogue__section .mini-card:nth-of-type(4) { animation-delay: 135ms; }
+.catalogue__section .mini-card:nth-of-type(5) { animation-delay: 180ms; }
