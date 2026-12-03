@@ -43,6 +43,7 @@ const FIXTURES: Fixture[] = [
 ];
 
 let failures = 0;
+let checks = 0;
 const fail = (message: string) => {
   failures += 1;
   console.log(`  FAIL ${message}`);
@@ -50,6 +51,7 @@ const fail = (message: string) => {
 
 console.log('fixtures');
 for (const fixture of FIXTURES) {
+  checks += 1;
   const scheme = schemeById(fixture.scheme);
   const code = normalise(fixture.code);
   const explanation = scheme.explain(code);
@@ -62,6 +64,7 @@ for (const fixture of FIXTURES) {
 
 console.log('generation');
 for (const scheme of SCHEMES) {
+  checks += 1;
   const body = scheme.example.slice(0, -1);
   const check = scheme.compute(body);
   if (check.toUpperCase() !== scheme.example.slice(-1).toUpperCase()) {
@@ -84,6 +87,7 @@ const swapOfFive = (() => {
   return null;
 })();
 
+checks += 1;
 if (!swapOfFive) {
   fail('fixture code has no neighbouring pair five apart to test with');
 } else if (!schemeById('ean13').explain(swapOfFive).valid) {
@@ -95,6 +99,7 @@ if (!swapOfFive) {
 // The same class of swap, applied to a valid Verhoeff and Damm number.
 const pairBody = '1234567380';
 for (const id of ['verhoeff', 'damm']) {
+  checks += 1;
   const stateful = schemeById(id);
   const valid = `${pairBody}${stateful.compute(pairBody)}`;
   const swapped = swapAt(valid, 7);
@@ -109,6 +114,7 @@ const expansions: [string, string][] = [
   ['04252614', '042100005264'],
 ];
 for (const [upce, upca] of expansions) {
+  checks += 1;
   const got = upceToUpca(upce);
   if (got !== upca) fail(`UPC-E ${upce} expanded to ${got ?? 'null'}, expected ${upca}`);
   else console.log(`  ok   ${upce} → ${upca}`);
@@ -118,5 +124,9 @@ function swapAt(code: string, i: number): string {
   return code.slice(0, i) + code[i + 1] + code[i] + code.slice(i + 2);
 }
 
-console.log(failures === 0 ? '\nall fixtures passed' : `\n${failures} fixture check(s) failed`);
+console.log(
+  failures === 0
+    ? `\n${checks} checks passed across ${SCHEMES.length} engines`
+    : `\n${failures} of ${checks} checks failed across ${SCHEMES.length} engines`,
+);
 process.exitCode = failures === 0 ? 0 : 1;

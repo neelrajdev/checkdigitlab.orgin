@@ -73,7 +73,7 @@ export const VERHOEFF: Scheme = {
     'Jacobus Verhoeff showed that two typists\u2019 errors — one wrong digit and one neighbour swap — cause most mistakes, then built a scheme that catches both. Used by Aadhaar and many ID systems.',
   modulus: 10,
   lengths: [10],
-  example: '2363',
+  example: '8181876292',
   misses: 'Catches every single-digit error and every adjacent swap, plus ~95% of twin errors — not every possible multi-digit error.',
   fits: (code) => code.length === 10 && /^[0-9]+$/.test(code),
   detectScore: () => 55,

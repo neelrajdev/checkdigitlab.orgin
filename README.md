@@ -49,8 +49,8 @@ npm run dev        # web on :3000 (proxying /api), mock API on :8787
 | `luhn` | Luhn (mod 10) | 13–19 | Luhn mod 10 | `4242424242424242` |
 | `imei` | IMEI | 15 | Luhn mod 10 | `490154203237518` |
 | `isbn10` | ISBN-10 | 10 | mod 11 | `0306406152` |
-| `verhoeff` | Verhoeff | 10 | dihedral D5 | `2363` |
-| `damm` | Damm | 10 | quasigroup | `5724` |
+| `verhoeff` | Verhoeff | 10 | dihedral D5 | `8181876292` |
+| `damm` | Damm | 10 | quasigroup | `8556585052` |
 | `isin` | ISIN | 12 (alphanumeric) | Luhn mod 10 (expanded) | `US0378331005` |
 
 ## Function reference
@@ -105,10 +105,10 @@ abbreviated to the argument names that matter.
 | `ISBN10` | Weights 10…2 modulo 11, `X` for a check value of 10. Internal: `checkFromSum(sum)`. |
 | `verhoeffCompute(body)` | Check digit from the dihedral group D5, `startIndex = 1` for generation. |
 | `verhoeffExplain(code)` | State rows right-to-left, `valid` when the state returns to 0 (`startIndex = 0`). |
-| `VERHOEFF` | The scheme object; internal `interim(digits, startIndex)` runs the machine. |
+| `VERHOEFF` | The scheme object (10-digit formats, example `8181876292`); internal `interim(digits, startIndex)` runs the machine. The 1969 vector `2363` is still asserted in the fixture script. |
 | `dammCompute(body)` | Check digit as the interim state of Damm's quasigroup (diagonal of zeros). |
 | `dammExplain(code)` | State rows; `valid` when the full number ends on state 0. |
-| `DAMM` | The scheme object; internal `interim(digits)`. |
+| `DAMM` | The scheme object (example `8556585052`); internal `interim(digits)`. The 2004 vector `5724` is still asserted in the fixture script. |
 
 ### `src/schemes/weighted.ts` — shared arithmetic
 
@@ -255,19 +255,23 @@ abbreviated to the argument names that matter.
 | `server.ts` | Hono app on `@hono/node-server`, port `PORT ?? 8787`. |
 | `worker.ts` | Cloudflare Worker entry: `/api/*` → the same Hono app, everything else → `env.ASSETS`, with an SPA fallback to `/`. |
 | `vite.config.ts` | Port 3000, `host: 0.0.0.0`, `/api` proxied to `127.0.0.1:8787`, extra preview hosts from `VITE_ALLOWED_HOSTS`, `es2022` build with no sourcemaps. |
-| `scripts/verify-fixtures.ts` | 28 fixture assertions over all twelve engines, the documented blind spots, and two UPC-E → UPC-A expansions. Non-zero exit on any mismatch. |
+| `scripts/verify-fixtures.ts` | 43 checks: 26 published vectors, every engine's own example recomputed, the documented blind spots, and two UPC-E → UPC-A expansions. Prints the totals and exits non-zero on any mismatch. |
 | `index.html` | Pre-paint theme script (no dark flash), fonts, meta description. |
 | `src/main.tsx` | React root in `StrictMode`. |
 
 ## Verify the arithmetic
 
 `npm run verify` runs `scripts/verify-fixtures.ts`: published example numbers from each scheme's own standard, plus
-the blind spots each scheme is famous for. It caught three real defects the day it was written.
+the blind spots each scheme is famous for. It caught two real defects (and one wrong expectation of mine) the day it
+was written.
 
 ```
-fixtures     28 assertions over 12 engines
-blind spots  EAN-13 misses 3↔8 swaps; Verhoeff and Damm catch them
-expansion    UPC-E → UPC-A for two documented pairs
+fixtures     26 published vectors (the 1969 Verhoeff 2363 and 2004 Damm 5724 among them)
+generation   every engine's own canonical example recomputed, 12 checks
+blind spots  EAN-13 misses 3↔8 swaps; Verhoeff and Damm catch them, 3 checks
+expansion    UPC-E → UPC-A for two documented pairs, 2 checks
+
+43 checks passed across 12 engines
 ```
 
 CI (`.github/workflows/ci.yml`) runs it before `npm run build`, on every push to `main` and every pull request.

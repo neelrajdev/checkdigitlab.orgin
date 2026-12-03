@@ -60,7 +60,7 @@ export const DAMM: Scheme = {
     'H. Michael Damm\u2019s 2004 algorithm: one table lookup per digit, no arithmetic. It catches every single-digit error and every adjacent swap — including the 09 ↔ 90 swap Luhn misses.',
   modulus: 10,
   lengths: [10],
-  example: '5724',
+  example: '8556585052',
   misses: 'Catches adjacent swaps but not jump transpositions (abc → cba), unlike a prime modulus scheme such as ISBN-10.',
   fits: (code) => code.length === 10 && /^[0-9]+$/.test(code),
   detectScore: () => 50,
