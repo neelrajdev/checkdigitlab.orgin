@@ -1,17 +1,29 @@
-export default async function handler(req: any, res: any) {
+import { handle } from 'hono/vercel';
+import app from '../src/api/app';
+
+/**
+ * Vercel entry. Vercel's Node functions take a Web handler per method, so the same
+ * Hono app the dev server and the Worker use is mounted once and exported for each
+ * verb. vercel.json rewrites every /api/* depth onto this file.
+ */
+const handler = handle(app);
+
+const safe = async (request: Request): Promise<Response> => {
   try {
-    const { getRequestListener } = await import('@hono/node-server');
-    const app = (await import('../src/api/app')).default;
-    await getRequestListener(app.fetch)(req, res);
+    return await handler(request);
   } catch (error) {
-    res.statusCode = 500;
-    res.setHeader('content-type', 'application/json');
-    res.end(
-      JSON.stringify({
-        probe: 'failed',
-        detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
-        stack: error instanceof Error ? error.stack?.split('\n').slice(0, 8) : null,
-      }),
-    );
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    return new Response(JSON.stringify({ probe: 'failed', detail }), {
+      status: 500,
+      headers: { 'content-type': 'application/json' },
+    });
   }
-}
+};
+
+export const GET = safe;
+export const HEAD = safe;
+export const POST = safe;
+export const PUT = safe;
+export const PATCH = safe;
+export const DELETE = safe;
+export const OPTIONS = safe;
