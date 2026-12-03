@@ -1,0 +1,33 @@
+{
+  "name": "checkdigit-lab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Check Digit Lab - barcode, card and ID number check digit validator and typo simulator",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c magenta,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch server.ts",
+    "dev:web": "vite --port 3000 --host 0.0.0.0",
+    "api": "tsx server.ts",
+    "build": "tsc --noEmit && vite build",
+    "preview": "concurrently -k -n api,web -c magenta,cyan \"npm:api\" \"npm:preview:web\"",
+    "preview:web": "vite preview --port 3000 --host 0.0.0.0",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "hono": "^4.6.14",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}
