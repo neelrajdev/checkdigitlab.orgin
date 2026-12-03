@@ -2639,7 +2639,9 @@ html {
 
 .nav {
   position: fixed;
-  top: 13px;
+  /* 32px = the vertical centre of .page-top (14px padding + 36px brand mark), so
+     the pill sits on the same line as everything else in the floating row */
+  top: 32px;
   left: 50%;
   z-index: 55;
   display: flex;
@@ -2652,7 +2654,8 @@ html {
   /* opaque instead of blurred: a backdrop-filter here re-blurs on every frame of the expand */
   background: color-mix(in srgb, var(--panel-solid) 92%, transparent);
   box-shadow: 0 20px 44px -30px rgba(0, 0, 0, 0.75);
-  transform: translateX(-50%);
+  /* -50% on both axes: the pill grows downward-centred, never drifts off the row */
+  transform: translate(-50%, -50%);
   overflow: hidden;
   white-space: nowrap;
   transition: max-width 520ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, background 200ms ease;
@@ -2815,6 +2818,7 @@ html {
   .nav.is-open {
     top: auto;
     bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
     width: calc(100vw - 24px);
     max-width: none;
     padding: 5px;
@@ -3228,3 +3232,11 @@ html {
 .catalogue__section .mini-card:nth-of-type(3) { animation-delay: 90ms; }
 .catalogue__section .mini-card:nth-of-type(4) { animation-delay: 135ms; }
 .catalogue__section .mini-card:nth-of-type(5) { animation-delay: 180ms; }
+
+/* A collapsed dark pill shows only the orb: hide the clipped list entirely so no
+   rounded edge can peek out of the 44px circle at any zoom level. */
+@media (min-width: 961px) {
+  .nav--dark:not(.is-open) .nav__reveal {
+    visibility: hidden;
+  }
+}

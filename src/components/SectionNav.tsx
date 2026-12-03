@@ -90,8 +90,11 @@ export function SectionNav({
   useLayoutEffect(() => {
     const measure = () => {
       const container = reveal.current;
-      const activeLink = container?.querySelector<HTMLElement>('.nav__link.is-active');
-      if (!container || !activeLink) return;
+      // Collapsed (zero-width) pill: the links are shifted and hidden, so keep the
+      // last good measurement instead of recording an offset from nothing.
+      if (!container || container.clientWidth === 0) return;
+      const activeLink = container.querySelector<HTMLElement>('.nav__link.is-active');
+      if (!activeLink) return;
       const linkBox = activeLink.getBoundingClientRect();
       const containerBox = container.getBoundingClientRect();
       setMarker({ x: linkBox.left - containerBox.left, width: linkBox.width });
