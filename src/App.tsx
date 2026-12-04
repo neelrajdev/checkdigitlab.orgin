@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useApi } from './lib/useApi';
+import { prefersReducedMotion } from './lib/motion';
 import { permalink, readHash, writeHash } from './lib/urlState';
 import type { HealthResponse } from './api/types';
 import { candidatesFor, normalise, randomValidCode, SCHEMES } from './schemes/registry';
@@ -72,16 +74,50 @@ export default function App() {
 
   const tabRef = useRef(tab);
 
+  // View Transitions where the browser has them: the outgoing view animates out
+  // and the incoming one in, which the CSS swap alone could not do. The `vt`
+  // class lives on <html> only while a transition runs, so a cold load still
+  // gets the plain page-in animation.
+  const swapSection = useCallback((id: TabId) => {
+    tabRef.current = id;
+    const commit = () => {
+      flushSync(() => setTab(id));
+      // A new section starts at its top, never half-way down the previous one.
+      window.scrollTo(0, 0);
+    };
+
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+    };
+    if (!doc.startViewTransition || prefersReducedMotion()) {
+      commit();
+      return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add('vt');
+    const transition = doc.startViewTransition(commit);
+    void transition.finished
+      .catch(() => undefined)
+      .then(() => root.classList.remove('vt'));
+  }, []);
+
   // One place changes section, so the ref, the hash and the scroll position
   // always agree. The nav marker slides to its new tab on its own.
-  const setSection = useCallback((id: TabId) => {
-    if (tabRef.current !== id) {
-      tabRef.current = id;
-      setTab(id);
-    }
-    // A new section starts at its top, never half-way down the previous one.
-    window.scrollTo(0, 0);
-  }, []);
+  const setSection = useCallback(
+    (id: TabId) => {
+      if (tabRef.current !== id) {
+        const from = SECTIONS.findIndex((section) => section.id === tabRef.current);
+        const to = SECTIONS.findIndex((section) => section.id === id);
+        // Travel direction is read by the view-transition keyframes on <html>.
+        document.documentElement.style.setProperty('--page-dir', to >= from ? '1' : '-1');
+        swapSection(id);
+        return;
+      }
+      window.scrollTo(0, 0);
+    },
+    [swapSection],
+  );
 
   useEffect(() => {
     // A pasted or edited link is adopted as-is, not just its section.

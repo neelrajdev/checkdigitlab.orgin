@@ -14,7 +14,7 @@
   --line-strong: rgba(255, 255, 255, 0.16);
   --ink: #edebe5;
   --ink-dim: #a9abb1;
-  --ink-faint: #71757e;
+  --ink-faint: #868a94;
 
   /* accent = text, borders, the nav marker. accent-fill = lime blocks with dark ink. */
   --accent: #c8f751;
@@ -1491,8 +1491,8 @@ html {
 /* ------------------------------------------------------------ validate extras */
 .fact {
   padding: 11px 13px;
-  border-left: 2px solid var(--accent);
-  border-radius: 0 8px 8px 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
 }
 
@@ -1501,6 +1501,11 @@ html {
   font-size: 12.5px;
   color: var(--ink-dim);
   line-height: 1.6;
+}
+
+/* --ink-faint sits at 4.22:1 on the accent tint, so the label takes the accent. */
+.fact .eyebrow {
+  color: var(--accent);
 }
 
 .spec-list {
@@ -1973,7 +1978,8 @@ html {
 .cell__count {
   display: block;
   font-size: 8.5px;
-  color: var(--ink-faint);
+  /* measured: --ink-faint is 4.12:1 on the tinted, full cells */
+  color: var(--ink-dim);
 }
 
 .cell--full {
@@ -2421,6 +2427,10 @@ html {
 /* ------------------------------------------------------------ page swaps */
 .page {
   --page-dir: 1;
+  /* The name has to exist before the transition starts: Chrome snapshots the
+     old state from the last painted frame, so a class added in the click
+     handler lands too late. Outside a transition it costs nothing. */
+  view-transition-name: page;
   animation: page-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -2432,6 +2442,43 @@ html {
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+/* View Transitions take over section changes where the browser has them: the
+   outgoing view can finally animate out, which the CSS swap never could. The
+   class is only on <html> for the duration of a transition, so a cold load
+   still gets the plain page-in. */
+.vt .page {
+  animation: none;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--page-dir, 1) * -18px));
+  }
+}
+
+@keyframes page-snap-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--page-dir, 1) * 22px));
+  }
+}
+
+::view-transition-old(page) {
+  animation: page-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(page) {
+  animation: page-snap-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page),
+  ::view-transition-new(page) {
+    animation: none;
   }
 }
 
@@ -3282,13 +3329,26 @@ html {
 }
 
 /* ------------------------------------------------------------ camera scan */
+/* A native modal <dialog>: the top layer, the inert background, focus trapping
+   and Escape-to-close all come from the platform. Only the shell is styled. */
 .scan {
   position: fixed;
   inset: 0;
   z-index: 80;
   display: grid;
   place-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
   padding: 20px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.scan::backdrop {
   background: rgba(5, 7, 9, 0.74);
 }
 
@@ -3608,7 +3668,7 @@ html {
   box-shadow: 0 0.02em 0.08em rgba(0, 0, 0, 0.5);
   transform: translateX(0);
   transition:
-    transform 480ms cubic-bezier(0.3, 1.35, 0.5, 1),
+    transform 480ms cubic-bezier(0.16, 1, 0.3, 1),
     background 300ms ease;
 }
 
@@ -3875,7 +3935,7 @@ html {
     color 300ms ease,
     border-color 300ms ease,
     box-shadow 300ms ease,
-    transform 500ms cubic-bezier(0.3, 1.35, 0.5, 1);
+    transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .home__seal[data-reached='true'] {

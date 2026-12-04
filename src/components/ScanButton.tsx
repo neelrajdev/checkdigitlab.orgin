@@ -5,12 +5,17 @@ import { barcodeDetector, startScanner, type ScanStatus } from '../lib/scanner';
  * Thin shell around `startScanner`: it owns the dialog and the `<video>`, and the
  * state machine in `src/lib/scanner.ts` owns every camera outcome. Browsers
  * without `BarcodeDetector` (Safari) never render the button.
+ *
+ * The overlay is a native `<dialog>` opened with `showModal()`, so the top layer,
+ * the inert page behind it, the focus trap and Escape-to-close are the platform's
+ * job rather than ours.
  */
 export function ScanButton({ onDetected }: { onDetected: (code: string) => void }) {
   const supported = barcodeDetector() !== null;
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<ScanStatus>({ state: 'starting' });
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const latest = useRef(onDetected);
 
   useEffect(() => {
@@ -19,8 +24,11 @@ export function ScanButton({ onDetected }: { onDetected: (code: string) => void 
 
   useEffect(() => {
     if (!open) return;
+    const dialog = dialogRef.current;
     const video = videoRef.current;
-    if (!video) return;
+    if (!dialog || !video) return;
+
+    if (!dialog.open) dialog.showModal();
 
     const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
     const scanner = startScanner(
@@ -40,14 +48,10 @@ export function ScanButton({ onDetected }: { onDetected: (code: string) => void 
       },
     );
 
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-
     return () => {
-      window.removeEventListener('keydown', onKey);
       scanner.stop();
+      // Escape and the cancel button both land here; closing twice is harmless.
+      if (dialog.open) dialog.close();
     };
   }, [open]);
 
@@ -74,7 +78,7 @@ export function ScanButton({ onDetected }: { onDetected: (code: string) => void 
       </button>
 
       {open && (
-        <div className="scan" role="dialog" aria-modal="true" aria-label="Scan a barcode">
+        <dialog ref={dialogRef} className="scan" aria-label="Scan a barcode" onClose={() => setOpen(false)}>
           <div className="scan__frame">
             <video ref={videoRef} muted playsInline className="scan__video" />
             {status.state !== 'error' && <span className="scan__bar" aria-hidden="true" />}
@@ -85,7 +89,7 @@ export function ScanButton({ onDetected }: { onDetected: (code: string) => void 
               {status.state === 'error' ? 'Close' : 'Cancel'}
             </button>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );
